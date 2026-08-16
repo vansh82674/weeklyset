@@ -1,0 +1,5 @@
+[auth.external.google]
+enabled = true
+client_id = "626249828809-vjovi0hcp0phsj80jkqun41ikg3g02bk.apps.googleusercontent.com"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+skip_nonce_check = false

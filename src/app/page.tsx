@@ -8,7 +8,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-6">
       <main className="flex w-full max-w-md flex-col items-center justify-center text-center">
-        
+
         {/* Animated Icon */}
         <motion.div
           initial={{ scale: 0, opacity: 0 }}
@@ -29,7 +29,7 @@ export default function Home() {
             WeeklySet
           </h1>
           <p className="mb-8 text-lg text-[var(--color-text-secondary)]">
-            The zero-latency, distraction-free workout tracker designed for the gym. 
+            The zero-latency, distraction-free workout tracker designed for the gym.
             Focus on the lift, not the app.
           </p>
         </motion.div>
@@ -41,15 +41,15 @@ export default function Home() {
           transition={{ duration: 0.5, delay: 0.4 }}
           className="w-full space-y-4"
         >
-          {/* Note: This button will eventually trigger Supabase OAuth */}
-          <button
+          {/* Link to the actual Login Page */}
+          <Link
+            href="/login"
             className="group flex w-full items-center justify-center gap-2 rounded-xl bg-foreground px-6 py-4 text-lg font-medium text-background transition-transform active:scale-95"
-            onClick={() => alert("Supabase Google OAuth will be implemented here!")}
           >
-            Continue with Google
+            Get Started
             <ArrowRight className="transition-transform group-hover:translate-x-1" size={20} />
-          </button>
-          
+          </Link>
+
           <p className="text-sm text-[var(--color-text-secondary)]">
             By continuing, you agree to our Terms of Service.
           </p>
