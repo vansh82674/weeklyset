@@ -22,8 +22,8 @@ export default function CompleteWorkoutButton() {
                     const set = sets[i];
 
                     // Only save the set to the database if they actually typed a weight or rep!
-                    const parsedWeight = set.weight === "" || set.weight === null ? null : Number(set.weight);
-                    const parsedReps = set.reps === "" || set.reps === null ? null : Number(set.reps);
+                    const parsedWeight = set.weight === null ? null : Number(set.weight);
+                    const parsedReps = set.reps === null ? null : Number(set.reps);
 
                     if (parsedWeight !== null || parsedReps !== null) {
                         await db.setLogs.add({

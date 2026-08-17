@@ -20,9 +20,9 @@ export default function SyncEngine() {
         setIsSyncing(true);
         try {
             // SELF-HEALING: Fix any corrupt data from before the Zod fix where empty strings were saved instead of nulls
-            await db.setLogs.filter(log => typeof log.reps === 'string' || typeof log.weight === 'string').modify(log => {
-                log.reps = log.reps === "" || log.reps === null ? null : Number(log.reps);
-                log.weight = log.weight === "" || log.weight === null ? null : Number(log.weight);
+            await db.setLogs.filter(log => typeof (log.reps as any) === 'string' || typeof (log.weight as any) === 'string').modify(log => {
+                log.reps = (log.reps as any) === "" || log.reps === null ? null : Number(log.reps);
+                log.weight = (log.weight as any) === "" || log.weight === null ? null : Number(log.weight);
             });
 
             // OPTIMIZATION: Only grab things that are pending_insert!
