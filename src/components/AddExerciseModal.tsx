@@ -21,7 +21,8 @@ export default function AddExerciseModal({ dayId }: { dayId: string }) {
                 day_id: dayId,
                 exercise_name: exerciseName.trim(),
                 is_warmup_enabled: false,
-                order: nextOrder
+                order: nextOrder,
+                sync_status: 'pending_insert'
             });
 
             setExerciseName("");

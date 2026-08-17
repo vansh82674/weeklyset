@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, boolean, timestamp, real } from "drizzle-orm/pg-core";
 
 // 1. USERS TABLE
 // We link this to the Supabase Auth system. The 'id' here will match the Supabase Auth UUID.
@@ -36,7 +36,7 @@ export const setLogs = pgTable("set_logs", {
     id: uuid("id").primaryKey().defaultRandom(),
     exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: 'cascade' }).notNull(),
     setNumber: integer("set_number").notNull(), // Usually 1 or 2
-    weight: integer("weight"),
+    weight: real("weight"),
     reps: integer("reps"),
     unit: text("unit").default("kg"),
     completedAt: timestamp("completed_at").defaultNow().notNull(),
