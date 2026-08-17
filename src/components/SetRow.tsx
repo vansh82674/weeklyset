@@ -22,17 +22,30 @@ export default function SetRow({ exerciseId, setIndex }: SetRowProps) {
             <div className="flex gap-3">
                 <input
                     type="number"
+                    min="0"
+                    inputMode="decimal"
                     placeholder="kg"
                     value={currentSet.weight || ''}
-                    onChange={(e) => updateSet(exerciseId, setIndex, Number(e.target.value) || null, currentSet.reps as number | null)}
-                    className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-center text-lg font-mono text-foreground outline-none transition-all focus:ring-2 focus:ring-foreground"
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.includes('-')) return;
+                        updateSet(exerciseId, setIndex, val === '' ? null : Math.max(0, Number(val)), currentSet.reps as number | null);
+                    }}
+                    className="flex h-14 w-24 items-center justify-center rounded-xl bg-white/10 text-center text-lg font-mono text-foreground outline-none transition-all focus:ring-2 focus:ring-foreground"
                 />
                 <input
                     type="number"
+                    min="0"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     placeholder="reps"
                     value={currentSet.reps || ''}
-                    onChange={(e) => updateSet(exerciseId, setIndex, currentSet.weight as number | null, Number(e.target.value) || null)}
-                    className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-center text-lg font-mono text-foreground outline-none transition-all focus:ring-2 focus:ring-foreground"
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.includes('-')) return;
+                        updateSet(exerciseId, setIndex, currentSet.weight as number | null, val === '' ? null : Math.max(0, Number(val)));
+                    }}
+                    className="flex h-14 w-24 items-center justify-center rounded-xl bg-white/10 text-center text-lg font-mono text-foreground outline-none transition-all focus:ring-2 focus:ring-foreground"
                 />
             </div>
         </div>

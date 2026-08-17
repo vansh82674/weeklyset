@@ -11,6 +11,9 @@ interface WorkoutState {
     // Function to update a specific set for a specific exercise
     updateSet: (exerciseId: string, setIndex: number, weight: number | null, reps: number | null) => void;
 
+    // Function to remove a set
+    removeSet: (exerciseId: string, setIndex: number) => void;
+
     // Clear the active sets (e.g. when finishing a workout)
     clearActiveWorkout: () => void;
 }
@@ -33,6 +36,20 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
             // Update the specific set index
             newSets[setIndex] = { weight, reps };
 
+            return {
+                activeSets: {
+                    ...state.activeSets,
+                    [exerciseId]: newSets
+                }
+            };
+        }),
+
+    removeSet: (exerciseId, setIndex) =>
+        set((state) => {
+            const exerciseSets = state.activeSets[exerciseId] || [];
+            const newSets = [...exerciseSets];
+            newSets.splice(setIndex, 1);
+            
             return {
                 activeSets: {
                     ...state.activeSets,

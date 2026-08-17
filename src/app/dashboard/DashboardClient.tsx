@@ -9,6 +9,8 @@ import AddDayModal from "@/components/AddDayModal";
 import AddExerciseModal from "@/components/AddExerciseModal";
 import { AnimatePresence, motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
+import Navbar from "@/components/Navbar";
 
 export default function DashboardClient({ userId }: { userId: string }) {
     const activeDayId = useWorkoutStore((state) => state.activeDayId);
@@ -26,22 +28,35 @@ export default function DashboardClient({ userId }: { userId: string }) {
         }
     }, [days, activeDayId, setActiveDay]);
 
-    const handleDeleteDay = async (dayId: string) => {
-        if (confirm("Delete this workout day and all its exercises?")) {
-            // 1. Delete all child exercises first
-            await db.exercises.where("day_id").equals(dayId).delete();
-            // 2. Delete the day itself
-            await db.workoutDays.delete(dayId);
+    const executeDeleteDay = async (dayId: string) => {
+        // 1. Delete all child exercises first
+        await db.exercises.where("day_id").equals(dayId).delete();
+        // 2. Delete the day itself
+        await db.workoutDays.delete(dayId);
 
-            // 3. Clear the active day so the UI updates
-            if (activeDayId === dayId) {
-                setActiveDay("");
-            }
+        // 3. Clear the active day so the UI updates
+        if (activeDayId === dayId) {
+            setActiveDay("");
         }
+        toast.success("Workout day deleted.");
+    };
+
+    const handleDeleteDay = (dayId: string, dayName: string) => {
+        toast((t) => (
+            <div className="flex flex-col gap-3 min-w-[200px]">
+                <span className="font-bold text-white text-base">Delete {dayName}?</span>
+                <span className="text-zinc-400 text-sm">All exercises inside will be lost.</span>
+                <div className="flex justify-end gap-2 mt-1">
+                    <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-[var(--color-border-subtle)]/50 hover:bg-[var(--color-border-subtle)] text-sm transition-colors">Cancel</button>
+                    <button onClick={() => { toast.dismiss(t.id); executeDeleteDay(dayId); }} className="px-4 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white text-sm font-bold transition-colors">Delete</button>
+                </div>
+            </div>
+        ), { duration: Infinity, id: 'delete-day' });
     };
 
     return (
-        <main className="flex flex-col gap-6 p-6">
+        <div className="mx-auto max-w-md p-4 pt-4 pb-32">
+            <Navbar />
 
             {/* 1. Days Navigation */}
             <div className="flex gap-2 overflow-x-auto pb-2">
@@ -53,9 +68,9 @@ export default function DashboardClient({ userId }: { userId: string }) {
                             initial={{ opacity: 0, scale: 0.8 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.8 }}
-                            className={`flex shrink-0 items-center overflow-hidden rounded-full transition-colors ${activeDayId === day.id
-                                    ? "bg-foreground text-background"
-                                    : "bg-[var(--color-border-subtle)]/20 text-foreground"
+                            className={`flex shrink-0 items-center overflow-hidden rounded-full transition-all duration-300 ${activeDayId === day.id
+                                    ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
+                                    : "glass-panel text-gray-300 hover:text-white"
                                 }`}
                         >
                             <button
@@ -68,7 +83,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
                             {/* Show a delete button ONLY on the active day */}
                             {activeDayId === day.id && (
                                 <button
-                                    onClick={() => handleDeleteDay(day.id)}
+                                    onClick={() => handleDeleteDay(day.id, day.day_name)}
                                     className="mr-2 rounded-full p-1 text-background/70 transition-colors hover:bg-background/20 hover:text-background"
                                 >
                                     <Trash2 size={16} />
@@ -79,7 +94,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
                 </AnimatePresence>
 
                 <AddDayModal userId={userId}>
-                    <button className="shrink-0 rounded-full bg-blue-600/20 px-4 py-2 font-bold text-blue-500 transition-colors hover:bg-blue-600/30">
+                    <button className="shrink-0 rounded-full glass-panel px-4 py-2 font-bold text-blue-400 transition-colors hover:text-blue-300">
                         + Add Day
                     </button>
                 </AddDayModal>
@@ -104,9 +119,9 @@ export default function DashboardClient({ userId }: { userId: string }) {
             )}
 
             {/* FAB */}
-            <div className="fixed bottom-6 left-0 right-0 z-10 flex justify-center px-6">
+            <div className="fixed bottom-20 left-0 right-0 z-30 flex justify-center px-6">
                 <CompleteWorkoutButton />
             </div>
-        </main>
+        </div>
     );
 }

@@ -32,8 +32,9 @@ export default function AddDayModal({ userId, children }: { userId: string; chil
 
             // Automatically select the new day
             setActiveDay(newDayId);
-            setDayName("");
+            window.dispatchEvent(new Event('trigger-sync'));
             setOpen(false);
+            setDayName("");
         } catch (error) {
             console.error("Failed to add day:", error);
         }

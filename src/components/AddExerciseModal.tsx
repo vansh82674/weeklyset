@@ -24,9 +24,9 @@ export default function AddExerciseModal({ dayId }: { dayId: string }) {
                 order: nextOrder,
                 sync_status: 'pending_insert'
             });
-
-            setExerciseName("");
+            window.dispatchEvent(new Event('trigger-sync'));
             setOpen(false);
+            setExerciseName("");
         } catch (error) {
             console.error("Failed to add exercise:", error);
         }

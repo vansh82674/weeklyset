@@ -3,13 +3,40 @@ import { db } from "@/db";
 import { workoutDays, exercises, setLogs } from "@/db/schema";
 import { createClient } from "@/utils/supabase/server";
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 
-// Define the shape of the data the client will send us
-interface SyncPayload {
-    workoutDays: any[];
-    exercises: any[];
-    setLogs: any[];
-}
+// Zod schemas for incoming client data
+const workoutDaySchema = z.object({
+    id: z.string().uuid(),
+    day_name: z.string().min(1),
+    order: z.number().int()
+});
+
+const exerciseSchema = z.object({
+    id: z.string().uuid(),
+    day_id: z.string().uuid(),
+    exercise_name: z.string().min(1),
+    is_warmup_enabled: z.boolean(),
+    order: z.number().int()
+});
+
+const setLogSchema = z.object({
+    id: z.string().uuid(),
+    exercise_id: z.string().uuid(),
+    set_number: z.number().int().min(1),
+    weight: z.number().nullable(),
+    reps: z.number().nullable(),
+    unit: z.string(),
+    completed_at: z.string()
+});
+
+const syncPayloadSchema = z.object({
+    workoutDays: z.array(workoutDaySchema),
+    exercises: z.array(exerciseSchema),
+    setLogs: z.array(setLogSchema)
+});
+
+type SyncPayload = z.infer<typeof syncPayloadSchema>;
 
 export async function syncWithCloud(payload: SyncPayload) {
     // 1. Authenticate the request! Never trust the client.
@@ -21,10 +48,13 @@ export async function syncWithCloud(payload: SyncPayload) {
     }
 
     try {
+        // 1.5 Zod Validation! Strip out any malicious extra fields
+        const validatedPayload = syncPayloadSchema.parse(payload);
+
         // 2. Sync Workout Days
-        if (payload.workoutDays.length > 0) {
+        if (validatedPayload.workoutDays.length > 0) {
             await db.insert(workoutDays).values(
-                payload.workoutDays.map((d) => ({
+                validatedPayload.workoutDays.map((d) => ({
                     id: d.id,
                     userId: user.id, // We force the userId to the authenticated user for security!
                     dayName: d.day_name,
@@ -37,9 +67,9 @@ export async function syncWithCloud(payload: SyncPayload) {
         }
 
         // 3. Sync Exercises
-        if (payload.exercises.length > 0) {
+        if (validatedPayload.exercises.length > 0) {
             await db.insert(exercises).values(
-                payload.exercises.map((e) => ({
+                validatedPayload.exercises.map((e) => ({
                     id: e.id,
                     dayId: e.day_id,
                     exerciseName: e.exercise_name,
@@ -53,9 +83,9 @@ export async function syncWithCloud(payload: SyncPayload) {
         }
 
         // 4. Sync Set Logs
-        if (payload.setLogs.length > 0) {
+        if (validatedPayload.setLogs.length > 0) {
             await db.insert(setLogs).values(
-                payload.setLogs.map((s) => ({
+                validatedPayload.setLogs.map((s) => ({
                     id: s.id,
                     exerciseId: s.exercise_id,
                     setNumber: s.set_number,

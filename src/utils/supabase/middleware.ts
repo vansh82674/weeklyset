@@ -25,8 +25,8 @@ export async function updateSession(request: NextRequest) {
 
     const { data: { user } } = await supabase.auth.getUser()
 
-    // Protect the '/dashboard' route
-    if (request.nextUrl.pathname.startsWith('/dashboard') && !user) {
+    // Protect the '/dashboard' and '/history' routes
+    if ((request.nextUrl.pathname.startsWith('/dashboard') || request.nextUrl.pathname.startsWith('/history')) && !user) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
         return NextResponse.redirect(url)

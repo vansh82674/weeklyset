@@ -3,6 +3,7 @@ import { useWorkoutStore } from "@/store/useWorkoutStore";
 import { db } from "@/db/dexie";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import toast from "react-hot-toast";
 
 export default function CompleteWorkoutButton() {
     const [isSaving, setIsSaving] = useState(false);
@@ -21,13 +22,16 @@ export default function CompleteWorkoutButton() {
                     const set = sets[i];
 
                     // Only save the set to the database if they actually typed a weight or rep!
-                    if (set && (set.weight !== null || set.reps !== null)) {
+                    const parsedWeight = set.weight === "" || set.weight === null ? null : Number(set.weight);
+                    const parsedReps = set.reps === "" || set.reps === null ? null : Number(set.reps);
+
+                    if (parsedWeight !== null || parsedReps !== null) {
                         await db.setLogs.add({
                             id: crypto.randomUUID(), // Generate a unique ID instantly
                             exercise_id: exerciseId,
                             set_number: i + 1,
-                            weight: set.weight,
-                            reps: set.reps,
+                            weight: parsedWeight,
+                            reps: parsedReps,
                             unit: 'kg',
                             completed_at: new Date().toISOString(),
                             sync_status: 'pending_insert' // This is the secret sauce for our background Sync Engine later!
@@ -38,10 +42,14 @@ export default function CompleteWorkoutButton() {
 
             // Success! Clear the screen so they are ready for the next workout.
             clearActiveWorkout();
-            alert("Workout saved offline successfully!");
+            
+            // Tell the background engine to push to the cloud!
+            window.dispatchEvent(new Event('trigger-sync'));
+            
+            toast.success("Workout saved offline successfully!");
         } catch (error) {
             console.error("Failed to save to Dexie:", error);
-            alert("Something went wrong saving your workout.");
+            toast.error("Something went wrong saving your workout.");
         } finally {
             setIsSaving(false);
         }
