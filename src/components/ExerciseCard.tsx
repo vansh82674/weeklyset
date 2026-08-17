@@ -18,10 +18,10 @@ export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardP
 
     const handleDelete = () => {
         toast((t) => (
-            <div className="flex flex-col gap-3 min-w-[200px]">
+            <div className="flex flex-col gap-3 min-w-50">
                 <span className="font-bold text-white text-base">Delete {exerciseName}?</span>
                 <div className="flex justify-end gap-2 mt-1">
-                    <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-[var(--color-border-subtle)]/50 hover:bg-[var(--color-border-subtle)] text-sm transition-colors">Cancel</button>
+                    <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-border-subtle/50 hover:bg-(--color-border-subtle) text-sm transition-colors">Cancel</button>
                     <button onClick={async () => { 
                         toast.dismiss(t.id); 
                         await db.exercises.delete(exerciseId); 
@@ -38,14 +38,14 @@ export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardP
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.4 }}
             className="glass-panel rounded-2xl p-4 mb-4"
         >
             <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-2xl font-bold">{exerciseName}</h2>
                 <button
                     onClick={handleDelete}
-                    className="rounded-full p-2 text-[var(--color-text-secondary)] transition-colors hover:bg-red-500/10 hover:text-red-500"
+                    className="rounded-full p-2 text-(--color-text-secondary) transition-colors hover:bg-red-500/10 hover:text-red-500"
                 >
                     <Trash2 size={20} />
                 </button>

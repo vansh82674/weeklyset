@@ -61,7 +61,7 @@ export default function CompleteWorkoutButton() {
             onClick={handleComplete}
             // Disable the button if they haven't typed anything yet!
             disabled={isSaving || Object.keys(activeSets).length === 0}
-            className="flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-foreground py-4 text-lg font-bold text-background shadow-lg transition-transform active:scale-95 disabled:opacity-50"
+            className="flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-foreground py-4 text-lg font-bold text-background shadow-lg transition-all duration-100 ease-out active:scale-[0.97] disabled:opacity-50"
         >
             {isSaving ? <Loader2 className="animate-spin" /> : "Complete Workout"}
         </button>

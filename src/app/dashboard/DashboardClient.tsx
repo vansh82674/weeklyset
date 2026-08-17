@@ -43,11 +43,11 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
     const handleDeleteDay = (dayId: string, dayName: string) => {
         toast((t) => (
-            <div className="flex flex-col gap-3 min-w-[200px]">
+            <div className="flex flex-col gap-3 min-w-50">
                 <span className="font-bold text-white text-base">Delete {dayName}?</span>
                 <span className="text-zinc-400 text-sm">All exercises inside will be lost.</span>
                 <div className="flex justify-end gap-2 mt-1">
-                    <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-[var(--color-border-subtle)]/50 hover:bg-[var(--color-border-subtle)] text-sm transition-colors">Cancel</button>
+                    <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-border-subtle/50 hover:bg-(--color-border-subtle) text-sm transition-colors">Cancel</button>
                     <button onClick={() => { toast.dismiss(t.id); executeDeleteDay(dayId); }} className="px-4 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white text-sm font-bold transition-colors">Delete</button>
                 </div>
             </div>
@@ -70,7 +70,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
                             exit={{ opacity: 0, scale: 0.8 }}
                             className={`flex shrink-0 items-center overflow-hidden rounded-full transition-all duration-300 ${activeDayId === day.id
                                     ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
-                                    : "glass-panel text-gray-300 hover:text-white"
+                                    : "glass-panel text-(--color-text-secondary) hover:text-(--color-foreground)"
                                 }`}
                         >
                             <button
@@ -102,7 +102,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
             {/* 2. Dynamic Exercise List */}
             {exercises.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-[var(--color-text-secondary)]">
+                <div className="flex flex-col items-center justify-center py-12 text-(--color-text-secondary)">
                     <p className="mb-6">No exercises found for this day.</p>
                     {activeDayId && <AddExerciseModal dayId={activeDayId} />}
                 </div>
@@ -119,7 +119,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
             )}
 
             {/* FAB */}
-            <div className="fixed bottom-20 left-0 right-0 z-30 flex justify-center px-6">
+            <div className="fixed bottom-28 left-0 right-0 z-30 flex justify-center px-6">
                 <CompleteWorkoutButton />
             </div>
         </div>

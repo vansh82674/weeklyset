@@ -10,6 +10,10 @@
   --foreground: #0A0A0A;
   --border-subtle: #A6A6A6;
   --text-secondary: #616161;
+  
+  --card: rgba(255, 255, 255, 0.6);
+  --border: rgba(0, 0, 0, 0.1);
+  --shadow: rgba(0, 0, 0, 0.1);
 }
 
 @theme inline {
@@ -42,21 +46,27 @@
     --color-border-subtle: rgba(255, 255, 255, 0.05);
     --radius: 0.75rem;
     --text-secondary: #A6A6A6;
-  --text-secondary: #A6A6A6;
+    --shadow: rgba(0, 0, 0, 0.5);
 }
 
 body {
   color: var(--foreground);
   background-color: var(--background);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif;
+  font-optical-sizing: auto;
   overscroll-behavior-y: none;
 }
 
 /* Glassmorphism utility class */
 .glass-panel {
   background: var(--card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--border);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 30px var(--shadow);
+}
+
+h1, h2, h3, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-lg {
+  letter-spacing: -0.02em;
 }

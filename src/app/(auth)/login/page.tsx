@@ -79,7 +79,7 @@ export default function LoginPage() {
                 <motion.div
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.6 }}
                     className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl glass-panel text-white shadow-[0_0_30px_rgba(255,255,255,0.1)]"
                 >
                     <Dumbbell size={32} />
@@ -95,7 +95,7 @@ export default function LoginPage() {
                 <motion.p
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.1 }}
                     className="text-zinc-400 mb-8"
                 >
                     {isSignUp ? "Start your fitness journey today." : "Log in to continue your progress."}
@@ -104,7 +104,7 @@ export default function LoginPage() {
                 <motion.div
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.2 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.2 }}
                     className="w-full space-y-4"
                 >
                     <form onSubmit={handleEmailAuth} className="flex flex-col gap-4">
@@ -157,7 +157,7 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-4 text-lg font-bold transition-all active:scale-95 disabled:opacity-70 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+                            className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-4 text-lg font-bold transition-all duration-100 ease-out active:scale-[0.97] disabled:opacity-70 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)]"
                         >
                             {isLoading ? <Loader2 className="animate-spin" size={20} /> : (isSignUp ? "Sign Up" : "Sign In")}
                             {!isLoading && <ArrowRight className="transition-transform group-hover:translate-x-1" size={20} />}
@@ -165,15 +165,15 @@ export default function LoginPage() {
                     </form>
 
                     <div className="relative flex items-center py-2">
-                        <div className="flex-grow border-t border-white/10"></div>
+                        <div className="grow border-t border-white/10"></div>
                         <span className="mx-4 text-sm text-zinc-500">or</span>
-                        <div className="flex-grow border-t border-white/10"></div>
+                        <div className="grow border-t border-white/10"></div>
                     </div>
 
                     <button
                         onClick={handleGoogleLogin}
                         disabled={isLoading}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl glass-panel px-6 py-4 text-lg font-medium text-white transition-transform active:scale-95 disabled:opacity-70 hover:bg-white/5"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl glass-panel px-6 py-4 text-lg font-medium text-white transition-all duration-100 ease-out active:scale-[0.97] disabled:opacity-70 hover:bg-white/5"
                     >
                         <svg className="w-5 h-5" viewBox="0 0 24 24">
                             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

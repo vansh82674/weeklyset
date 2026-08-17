@@ -4,6 +4,7 @@ import { useState } from "react";
 import { db } from "@/db/dexie";
 import { useWorkoutStore } from "@/store/useWorkoutStore";
 import { X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function AddDayModal({ userId, children }: { userId: string; children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -46,35 +47,55 @@ export default function AddDayModal({ userId, children }: { userId: string; chil
             {/* We use 'asChild' so we can wrap any button we want! */}
             <Dialog.Trigger asChild>{children}</Dialog.Trigger>
 
-            <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity" />
-                <Dialog.Content className="fixed left-[50%] top-[50%] z-50 w-full max-w-md translate-x-[-50%] translate-y-[-50%] rounded-3xl border border-[var(--color-border-subtle)] bg-background p-6 shadow-2xl focus:outline-none">
-                    <div className="flex items-center justify-between mb-6">
-                        <Dialog.Title className="text-2xl font-bold">Add Workout Day</Dialog.Title>
-                        <Dialog.Close className="rounded-full p-2 transition-colors hover:bg-[var(--color-border-subtle)]/20">
-                            <X size={20} />
-                        </Dialog.Close>
-                    </div>
+            <AnimatePresence>
+                {open && (
+                    <Dialog.Portal forceMount>
+                        <Dialog.Overlay asChild forceMount>
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+                            />
+                        </Dialog.Overlay>
+                        <Dialog.Content asChild forceMount>
+                            <motion.div
+                                initial={{ y: "100%" }}
+                                animate={{ y: 0 }}
+                                exit={{ y: "100%" }}
+                                transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                                className="fixed bottom-0 left-0 right-0 z-50 mx-auto w-full max-w-md rounded-t-3xl border-t border-l border-r border-(--color-border-subtle) bg-background p-6 shadow-[0_-10px_40px_rgba(0,0,0,0.3)] focus:outline-none pb-8"
+                            >
+                                <div className="mx-auto mb-6 h-1.5 w-12 rounded-full bg-(--color-border-subtle) opacity-50" />
+                                <div className="flex justify-between items-center mb-6 px-2">
+                                    <h2 className="text-2xl font-bold">Add Workout Day</h2>
+                                    <button onClick={() => setOpen(false)} className="p-2 rounded-full hover:bg-border-subtle/20 transition-colors">
+                                        <X size={20} />
+                                    </button>
+                                </div>
 
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                        <input
-                            type="text"
-                            placeholder="e.g. Push Day, Legs, Back & Biceps"
-                            value={dayName}
-                            onChange={(e) => setDayName(e.target.value)}
-                            className="w-full rounded-xl border border-[var(--color-border-subtle)] bg-transparent p-4 text-lg outline-none focus:ring-2 focus:ring-foreground"
-                            autoFocus
-                        />
-                        <button
-                            type="submit"
-                            disabled={!dayName.trim()}
-                            className="w-full rounded-xl bg-foreground py-4 text-lg font-bold text-background disabled:opacity-50"
-                        >
-                            Create Day
-                        </button>
-                    </form>
-                </Dialog.Content>
-            </Dialog.Portal>
+                                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. Push Day, Legs, Back & Biceps"
+                                        value={dayName}
+                                        onChange={(e) => setDayName(e.target.value)}
+                                        className="w-full rounded-xl border border-(--color-border-subtle) bg-transparent p-4 text-lg outline-none focus:ring-2 focus:ring-foreground"
+                                        autoFocus
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={!dayName.trim()}
+                                        className="w-full rounded-xl bg-foreground py-4 text-lg font-bold text-background disabled:opacity-50 transition-all duration-100 ease-out active:scale-[0.97]"
+                                    >
+                                        Create Day
+                                    </button>
+                                </form>
+                            </motion.div>
+                        </Dialog.Content>
+                    </Dialog.Portal>
+                )}
+            </AnimatePresence>
         </Dialog.Root>
     );
 }

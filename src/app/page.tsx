@@ -13,7 +13,7 @@ export default function Home() {
         <motion.div
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.1 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.1 }}
           className="mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-foreground text-background"
         >
           <Dumbbell size={48} />
@@ -23,12 +23,12 @@ export default function Home() {
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.2 }}
         >
           <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">
             WeeklySet
           </h1>
-          <p className="mb-8 text-lg text-[var(--color-text-secondary)]">
+          <p className="mb-8 text-lg text-(--color-text-secondary)">
             The zero-latency, distraction-free workout tracker designed for the gym.
             Focus on the lift, not the app.
           </p>
@@ -38,19 +38,19 @@ export default function Home() {
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.4 }}
           className="w-full space-y-4"
         >
           {/* Link to the actual Login Page */}
           <Link
             href="/login"
-            className="group flex w-full items-center justify-center gap-2 rounded-xl bg-foreground px-6 py-4 text-lg font-medium text-background transition-transform active:scale-95"
+            className="group flex w-full items-center justify-center gap-2 rounded-xl bg-foreground px-6 py-4 text-lg font-medium text-background transition-all duration-100 ease-out active:scale-[0.97]"
           >
             Get Started
             <ArrowRight className="transition-transform group-hover:translate-x-1" size={20} />
           </Link>
 
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-(--color-text-secondary)">
             By continuing, you agree to our Terms of Service.
           </p>
         </motion.div>

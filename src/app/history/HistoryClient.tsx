@@ -47,11 +47,11 @@ export default function HistoryClient() {
                 <select 
                     value={selectedDay}
                     onChange={(e) => setSelectedDay(e.target.value)}
-                    className="glass-panel text-sm text-white px-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-white/20 appearance-none text-center cursor-pointer"
+                    className="glass-panel text-sm text-(--color-foreground) px-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-foreground/20 appearance-none text-center cursor-pointer"
                 >
-                    <option value="All" className="bg-black text-white">All Workouts</option>
+                    <option value="All" className="bg-(--color-background) text-(--color-foreground)">All Workouts</option>
                     {days.map(d => (
-                        <option key={d.id} value={d.day_name} className="bg-black text-white">
+                        <option key={d.id} value={d.day_name} className="bg-(--color-background) text-(--color-foreground)">
                             {d.day_name}
                         </option>
                     ))}
@@ -68,11 +68,11 @@ export default function HistoryClient() {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ duration: 0.3 }}
+                            transition={{ type: "spring", bounce: 0, duration: 0.4 }}
                             className="space-y-3"
                         >
                             <h3 className="text-zinc-400 text-sm font-semibold sticky top-0 bg-background/80 backdrop-blur py-1 z-10 px-2">{dateStr}</h3>
-                            <div className="glass-panel rounded-2xl p-1 overflow-hidden divide-y divide-white/5">
+                            <div className="glass-panel rounded-2xl p-1 overflow-hidden divide-y divide-border-subtle/30">
                                 {dayLogs.map((log) => {
                                     const ex = exMap.get(log.exercise_id);
                                     const exName = ex ? ex.exercise_name : "Unknown Exercise";
@@ -80,10 +80,10 @@ export default function HistoryClient() {
                                     return (
                                         <div key={log.id} className="flex justify-between items-center p-3 px-4">
                                             <div className="flex flex-col">
-                                                <span className="text-white text-sm font-medium">{exName}</span>
-                                                <span className="text-zinc-500 text-xs text-left">Set {log.set_number} • {timeStr}</span>
+                                                <span className="text-(--color-foreground) text-sm font-medium">{exName}</span>
+                                                <span className="text-(--color-text-secondary) text-xs text-left">Set {log.set_number} • {timeStr}</span>
                                             </div>
-                                            <div className="text-white font-bold text-sm bg-white/10 px-3 py-1 rounded-lg">
+                                            <div className="text-(--color-foreground) font-bold text-sm bg-foreground/10 px-3 py-1 rounded-lg">
                                                 {log.weight}{log.unit} × {log.reps}
                                             </div>
                                         </div>
