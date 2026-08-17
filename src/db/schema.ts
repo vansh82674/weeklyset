@@ -17,6 +17,7 @@ export const workoutDays = pgTable("workout_days", {
     userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
     dayName: text("day_name").notNull(), // e.g., "Leg Day"
     order: integer("order").notNull(), // To sort days (1 for Monday, 2 for Tuesday, etc.)
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // 3. EXERCISES (e.g., "Barbell Bench Press")
@@ -27,6 +28,7 @@ export const exercises = pgTable("exercises", {
     exerciseName: text("exercise_name").notNull(),
     isWarmupEnabled: boolean("is_warmup_enabled").default(false).notNull(),
     order: integer("order").notNull(), // To sort exercises within the day
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // 4. SET LOGS
@@ -40,4 +42,5 @@ export const setLogs = pgTable("set_logs", {
     reps: integer("reps"),
     unit: text("unit").default("kg"),
     completedAt: timestamp("completed_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

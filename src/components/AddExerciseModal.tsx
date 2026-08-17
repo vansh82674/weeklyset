@@ -22,7 +22,8 @@ export default function AddExerciseModal({ dayId }: { dayId: string }) {
                 exercise_name: exerciseName.trim(),
                 is_warmup_enabled: false,
                 order: nextOrder,
-                sync_status: 'pending_insert'
+                sync_status: 'pending_insert',
+                updated_at: new Date().toISOString()
             });
             window.dispatchEvent(new Event('trigger-sync'));
             setOpen(false);

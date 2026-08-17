@@ -88,13 +88,13 @@ export default function SyncEngine() {
                 if (res.success && res.data) {
                     await db.transaction('rw', db.workoutDays, db.exercises, db.setLogs, async () => {
                         if (res.data.workoutDays.length > 0) {
-                            await db.workoutDays.bulkPut(res.data.workoutDays.map((d: any) => ({ ...d, user_id: d.userId, day_name: d.dayName, sync_status: 'synced' })));
+                            await db.workoutDays.bulkPut(res.data.workoutDays.map((d: any) => ({ ...d, user_id: d.userId, day_name: d.dayName, sync_status: 'synced', updated_at: new Date(d.updatedAt).toISOString() })));
                         }
                         if (res.data.exercises.length > 0) {
-                            await db.exercises.bulkPut(res.data.exercises.map((e: any) => ({ ...e, day_id: e.dayId, exercise_name: e.exerciseName, is_warmup_enabled: e.isWarmupEnabled, sync_status: 'synced' })));
+                            await db.exercises.bulkPut(res.data.exercises.map((e: any) => ({ ...e, day_id: e.dayId, exercise_name: e.exerciseName, is_warmup_enabled: e.isWarmupEnabled, sync_status: 'synced', updated_at: new Date(e.updatedAt).toISOString() })));
                         }
                         if (res.data.setLogs.length > 0) {
-                            await db.setLogs.bulkPut(res.data.setLogs.map((l: any) => ({ ...l, exercise_id: l.exerciseId, set_number: l.setNumber, completed_at: l.completedAt, sync_status: 'synced' })));
+                            await db.setLogs.bulkPut(res.data.setLogs.map((l: any) => ({ ...l, exercise_id: l.exerciseId, set_number: l.setNumber, completed_at: l.completedAt, sync_status: 'synced', updated_at: new Date(l.updatedAt).toISOString() })));
                         }
                     });
                 }
@@ -116,10 +116,8 @@ export default function SyncEngine() {
 
     if (isHydrating && pathname !== '/login' && pathname !== '/') {
         return (
-            <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md">
-                <RefreshCw className="animate-spin text-white mb-4" size={48} />
-                <h2 className="text-xl font-bold text-white">Syncing your data...</h2>
-                <p className="text-zinc-400 mt-2">Setting up offline access.</p>
+            <div className={`fixed bottom-24 left-6 z-50 flex h-10 w-10 items-center justify-center rounded-full glass-panel shadow-lg border border-white/10 ${pathname === '/' || pathname === '/login' ? 'hidden' : ''}`} title="Hydrating offline data...">
+                <RefreshCw className="animate-spin text-purple-500" size={18} />
             </div>
         );
     }

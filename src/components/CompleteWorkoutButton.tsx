@@ -34,7 +34,8 @@ export default function CompleteWorkoutButton() {
                             reps: parsedReps,
                             unit: 'kg',
                             completed_at: new Date().toISOString(),
-                            sync_status: 'pending_insert' // This is the secret sauce for our background Sync Engine later!
+                            sync_status: 'pending_insert', // This is the secret sauce for our background Sync Engine later!
+                            updated_at: new Date().toISOString()
                         });
                     }
                 }

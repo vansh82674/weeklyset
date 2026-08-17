@@ -27,7 +27,8 @@ export default function AddDayModal({ userId, children }: { userId: string; chil
                 user_id: userId,
                 day_name: dayName.trim(),
                 order: nextOrder,
-                sync_status: 'pending_insert'
+                sync_status: 'pending_insert',
+                updated_at: new Date().toISOString()
             });
 
             // Automatically select the new day

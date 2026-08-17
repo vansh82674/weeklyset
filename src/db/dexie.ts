@@ -6,6 +6,7 @@ export interface LocalWorkoutDay {
     day_name: string;
     order: number;
     sync_status: 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
+    updated_at: string;
 }
 
 export interface LocalExercise {
@@ -15,6 +16,7 @@ export interface LocalExercise {
     is_warmup_enabled: boolean;
     order: number;
     sync_status: 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
+    updated_at: string;
 }
 
 export interface LocalSetLog {
@@ -26,6 +28,7 @@ export interface LocalSetLog {
     unit: string;
     completed_at: string;
     sync_status: 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
+    updated_at: string;
 }
 
 const db = new Dexie('WeeklySetLocalDB') as Dexie & {
@@ -50,6 +53,18 @@ db.version(2).stores({
     // Run this migration once to ensure all old data is queued for sync
     return tx.table('workoutDays').toCollection().modify({ sync_status: 'pending_insert' })
         .then(() => tx.table('exercises').toCollection().modify({ sync_status: 'pending_insert' }));
+});
+
+// Version 3 (Adding updated_at for conflict resolution)
+db.version(3).stores({
+    workoutDays: 'id, user_id, order, sync_status',
+    exercises: 'id, day_id, order, sync_status',
+    setLogs: 'id, exercise_id, sync_status'
+}).upgrade(tx => {
+    const now = new Date().toISOString();
+    return tx.table('workoutDays').toCollection().modify({ updated_at: now })
+        .then(() => tx.table('exercises').toCollection().modify({ updated_at: now }))
+        .then(() => tx.table('setLogs').toCollection().modify({ updated_at: now }));
 });
 
 export { db };
