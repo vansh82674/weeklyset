@@ -1,13 +1,16 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
+import ExerciseCard from "@/components/ExerciseCard";
+import CompleteWorkoutButton from "@/components/CompleteWorkoutButton";
+
 
 export default async function DashboardPage() {
     // 1. Fetch user securely on the server
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    // 2. Route guard (Middleware handles this too, but it's good double-protection)
+    // 2. Route guard 
     if (!user) {
         redirect("/login");
     }
@@ -38,45 +41,14 @@ export default async function DashboardPage() {
                     Logged in as: {user.email}
                 </p>
 
-                {/* Placeholder UI for Exercise Card matching our Design Doc */}
-                <div className="flex flex-col rounded-2xl border border-[var(--color-border-subtle)] p-5">
-                    <h2 className="mb-6 text-2xl font-bold">Barbell Bench Press</h2>
-
-                    <div className="flex flex-col gap-5">
-                        {/* Set 1 */}
-                        <div className="flex items-center justify-between">
-                            <span className="text-lg font-bold text-[var(--color-text-secondary)]">1</span>
-                            <div className="flex gap-3">
-                                <div className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-lg font-mono text-[var(--color-text-secondary)]">
-                                    -- kg
-                                </div>
-                                <div className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-lg font-mono text-[var(--color-text-secondary)]">
-                                    -- reps
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Set 2 */}
-                        <div className="flex items-center justify-between">
-                            <span className="text-lg font-bold text-[var(--color-text-secondary)]">2</span>
-                            <div className="flex gap-3">
-                                <div className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-lg font-mono text-[var(--color-text-secondary)]">
-                                    -- kg
-                                </div>
-                                <div className="flex h-14 w-24 items-center justify-center rounded-xl bg-[var(--color-border-subtle)]/20 text-lg font-mono text-[var(--color-text-secondary)]">
-                                    -- reps
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {/* Using our shiny new interactive components! */}
+                <ExerciseCard exerciseId="ex_1" exerciseName="Barbell Bench Press" />
+                <ExerciseCard exerciseId="ex_2" exerciseName="Incline Dumbbell Press" />
             </main>
 
             {/* Bottom Floating Action Button (FAB) */}
             <div className="fixed bottom-6 left-0 right-0 flex justify-center px-6">
-                <button className="w-full max-w-sm rounded-2xl bg-foreground py-4 text-lg font-bold text-background shadow-lg transition-transform active:scale-95">
-                    Complete Workout
-                </button>
+                <CompleteWorkoutButton />
             </div>
         </div>
     );
