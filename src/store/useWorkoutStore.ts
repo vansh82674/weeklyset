@@ -5,6 +5,9 @@ interface WorkoutState {
     activeDayId: string | null;
     setActiveDay: (dayId: string) => void;
 
+    isHydrating: boolean;
+    setIsHydrating: (val: boolean) => void;
+
     // A temporary array to hold set data before we write it to Dexie
     activeSets: Record<string, { weight: number | null; reps: number | null }[]>;
 
@@ -22,6 +25,9 @@ interface WorkoutState {
 export const useWorkoutStore = create<WorkoutState>((set) => ({
     activeDayId: null,
     setActiveDay: (dayId) => set({ activeDayId: dayId }),
+
+    isHydrating: true,
+    setIsHydrating: (val) => set({ isHydrating: val }),
 
     activeSets: {},
 

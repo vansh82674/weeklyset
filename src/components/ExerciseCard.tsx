@@ -1,20 +1,21 @@
 "use client";
 import SetRow from "./SetRow";
 import { db } from "@/db/dexie";
-import { Trash2, Plus, Minus } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Trash2, Plus, Minus, GripVertical } from "lucide-react";
+import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
 import toast from "react-hot-toast";
 import { useState } from "react";
 import { useWorkoutStore } from "@/store/useWorkoutStore";
 
 interface ExerciseCardProps {
-    exerciseId: string;
-    exerciseName: string;
+    exercise: { id: string; exercise_name: string; [key: string]: any };
 }
 
-export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardProps) {
+export default function ExerciseCard({ exercise }: ExerciseCardProps) {
+    const { id: exerciseId, exercise_name: exerciseName } = exercise;
     const [numSets, setNumSets] = useState(2);
     const removeSetFromStore = useWorkoutStore((state) => state.removeSet);
+    const controls = useDragControls();
 
     const handleDelete = () => {
         toast((t) => (
@@ -24,7 +25,17 @@ export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardP
                     <button onClick={() => toast.dismiss(t.id)} className="px-4 py-2 rounded-lg bg-border-subtle/50 hover:bg-(--color-border-subtle) text-sm transition-colors">Cancel</button>
                     <button onClick={async () => { 
                         toast.dismiss(t.id); 
+                        
+                        const logIds = await db.setLogs.where("exercise_id").equals(exerciseId).primaryKeys();
+                        const deletedRecords: { id: string, type: 'log' | 'exercise' | 'day' }[] = [
+                            ...logIds.map((id: string) => ({ id, type: 'log' as const })),
+                            { id: exerciseId, type: 'exercise' as const }
+                        ];
+                        await db.deletedItems.bulkAdd(deletedRecords);
+
+                        await db.setLogs.where("exercise_id").equals(exerciseId).delete();
                         await db.exercises.delete(exerciseId); 
+                        window.dispatchEvent(new Event('trigger-sync'));
                         toast.success("Exercise deleted."); 
                     }} className="px-4 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white text-sm font-bold transition-colors">Delete</button>
                 </div>
@@ -33,17 +44,31 @@ export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardP
     };
 
     return (
-        <motion.div
-            layout
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-            className="glass-panel rounded-2xl p-4 mb-4"
+        <Reorder.Item 
+            value={exercise} 
+            dragListener={false} 
+            dragControls={controls}
+            className="mb-4"
         >
-            <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-2xl font-bold">{exerciseName}</h2>
-                <button
+            <motion.div
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+                className="glass-panel rounded-2xl p-4"
+            >
+                <div className="mb-6 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div 
+                            className="touch-none cursor-grab text-(--color-text-secondary) hover:text-foreground transition-colors p-1 -ml-2"
+                            onPointerDown={(e) => controls.start(e)}
+                        >
+                            <GripVertical size={24} />
+                        </div>
+                        <h2 className="text-2xl font-bold">{exerciseName}</h2>
+                    </div>
+                    <button
                     onClick={handleDelete}
                     className="rounded-full p-2 text-(--color-text-secondary) transition-colors hover:bg-red-500/10 hover:text-red-500"
                 >
@@ -78,6 +103,7 @@ export default function ExerciseCard({ exerciseId, exerciseName }: ExerciseCardP
                     )}
                 </div>
             </div>
-        </motion.div>
+            </motion.div>
+        </Reorder.Item>
     );
 }

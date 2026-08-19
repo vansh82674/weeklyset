@@ -37,7 +37,11 @@ export async function hydrateFromCloud() {
         return {
             success: true,
             data: {
-                workoutDays: userDays,
+                workoutDays: userDays.map(d => ({
+                    ...d,
+                    dayName: d.dayName,
+                    lastCompletedAt: d.lastCompletedAt
+                })),
                 exercises: userExercises,
                 setLogs: userSetLogs
             }

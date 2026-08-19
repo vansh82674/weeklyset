@@ -4,13 +4,14 @@ import { db } from "@/db/dexie";
 import { useWorkoutStore } from "@/store/useWorkoutStore";
 import ExerciseCard from "@/components/ExerciseCard";
 import CompleteWorkoutButton from "@/components/CompleteWorkoutButton";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import AddDayModal from "@/components/AddDayModal";
 import AddExerciseModal from "@/components/AddExerciseModal";
-import { AnimatePresence, motion } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { AnimatePresence, motion, Reorder } from "framer-motion";
+import { Trash2, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import Navbar from "@/components/Navbar";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 
 export default function DashboardClient({ userId }: { userId: string }) {
     const activeDayId = useWorkoutStore((state) => state.activeDayId);
@@ -22,6 +23,26 @@ export default function DashboardClient({ userId }: { userId: string }) {
         [activeDayId]
     ) || [];
 
+    const [items, setItems] = useState<typeof exercises>([]);
+
+    useEffect(() => {
+        setItems([...exercises].sort((a, b) => a.order - b.order));
+    }, [exercises]);
+
+    const handleReorder = async (newOrder: typeof exercises) => {
+        setItems(newOrder);
+
+        const updates = newOrder.map((ex, index) => ({
+            key: ex.id,
+            changes: { order: index, sync_status: 'pending_update' as const, updated_at: new Date().toISOString() }
+        }));
+
+        await db.exercises.bulkUpdate(updates);
+        window.dispatchEvent(new Event('trigger-sync'));
+    };
+
+    const isHydrating = useWorkoutStore((state) => state.isHydrating);
+
     useEffect(() => {
         if (days.length > 0 && !activeDayId) {
             setActiveDay(days[0].id);
@@ -29,15 +50,28 @@ export default function DashboardClient({ userId }: { userId: string }) {
     }, [days, activeDayId, setActiveDay]);
 
     const executeDeleteDay = async (dayId: string) => {
-        // 1. Delete all child exercises first
+        // 1. Find all exercises and logs to queue their deletions
+        const exIds = await db.exercises.where("day_id").equals(dayId).primaryKeys();
+        const logIds = await db.setLogs.where("exercise_id").anyOf(exIds).primaryKeys();
+
+        // 2. Queue for sync
+        const deletedRecords: { id: string, type: 'log' | 'exercise' | 'day' }[] = [
+            ...logIds.map((id: string) => ({ id, type: 'log' as const })),
+            ...exIds.map((id: string) => ({ id, type: 'exercise' as const })),
+            { id: dayId, type: 'day' as const }
+        ];
+        await db.deletedItems.bulkAdd(deletedRecords);
+
+        // 3. Delete locally
+        await db.setLogs.where("exercise_id").anyOf(exIds).delete();
         await db.exercises.where("day_id").equals(dayId).delete();
-        // 2. Delete the day itself
         await db.workoutDays.delete(dayId);
 
-        // 3. Clear the active day so the UI updates
+        // 4. Clear the active day so the UI updates
         if (activeDayId === dayId) {
             setActiveDay("");
         }
+        window.dispatchEvent(new Event('trigger-sync'));
         toast.success("Workout day deleted.");
     };
 
@@ -54,50 +88,78 @@ export default function DashboardClient({ userId }: { userId: string }) {
         ), { duration: Infinity, id: 'delete-day' });
     };
 
+    if (isHydrating) {
+        return (
+            <div className="mx-auto max-w-md p-4 pt-4 pb-32 animate-pulse">
+                <Navbar />
+
+                {/* Skeleton Days Navigation */}
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                    {[1, 2, 3].map((i) => (
+                        <div key={i} className="h-10 w-24 shrink-0 rounded-full bg-foreground/10" />
+                    ))}
+                </div>
+
+                {/* Skeleton Exercise List */}
+                <div className="flex flex-col gap-6 pb-12 mt-6">
+                    {[1, 2].map((i) => (
+                        <div key={i} className="h-40 w-full rounded-3xl bg-foreground/5 glass-panel" />
+                    ))}
+                </div>
+
+                {/* Skeleton FAB */}
+            <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 flex justify-center bg-background border-t border-border-subtle py-4 px-6 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] pointer-events-none">
+                <div className="h-14 w-full max-w-sm rounded-2xl bg-foreground/10" />
+            </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="mx-auto max-w-md p-4 pt-4 pb-32">
+        <div className="mx-auto max-w-md p-4 pt-4 pb-40">
             <Navbar />
 
-            {/* 1. Days Navigation */}
-            <div className="flex gap-2 overflow-x-auto pb-2">
-                <AnimatePresence mode="popLayout">
-                    {days.map((day) => (
-                        <motion.div
-                            key={day.id}
-                            layout
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.8 }}
-                            className={`flex shrink-0 items-center overflow-hidden rounded-full transition-all duration-300 ${activeDayId === day.id
-                                    ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105"
-                                    : "glass-panel text-(--color-text-secondary) hover:text-(--color-foreground)"
-                                }`}
-                        >
-                            <button
-                                onClick={() => setActiveDay(day.id)}
-                                className="px-4 py-2 font-bold"
-                            >
-                                {day.day_name}
-                            </button>
+            {/* 1. Days Dropdown Navigation */}
+            <div className="flex items-center justify-between mb-6 px-2">
+                <DropdownMenu.Root>
+                    <DropdownMenu.Trigger className="flex items-center gap-2 text-3xl font-bold hover:opacity-80 transition-opacity outline-none">
+                        {days.find(d => d.id === activeDayId)?.day_name || "Select Day"} <ChevronDown size={28} />
+                    </DropdownMenu.Trigger>
 
-                            {/* Show a delete button ONLY on the active day */}
-                            {activeDayId === day.id && (
-                                <button
-                                    onClick={() => handleDeleteDay(day.id, day.day_name)}
-                                    className="mr-2 rounded-full p-1 text-background/70 transition-colors hover:bg-background/20 hover:text-background"
+                    <DropdownMenu.Portal>
+                        <DropdownMenu.Content className="z-50 min-w-55 rounded-2xl glass-panel p-2 shadow-2xl bg-background/95 backdrop-blur-xl border border-border-subtle" align="start" sideOffset={8}>
+                            {days.map((day: any) => (
+                                <DropdownMenu.Item
+                                    key={day.id}
+                                    onSelect={() => setActiveDay(day.id)}
+                                    className={`flex items-center justify-between rounded-xl px-4 py-3 outline-none cursor-pointer transition-colors ${activeDayId === day.id ? "bg-white/10 font-bold" : "hover:bg-white/5"}`}
                                 >
-                                    <Trash2 size={16} />
-                                </button>
-                            )}
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
+                                    <span className="truncate">{day.day_name}</span>
+                                    {activeDayId === day.id && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteDay(day.id, day.day_name);
+                                            }}
+                                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1.5 rounded-full ml-4 transition-colors"
+                                            title="Delete Day"
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
+                                    )}
+                                </DropdownMenu.Item>
+                            ))}
 
-                <AddDayModal userId={userId}>
-                    <button className="shrink-0 rounded-full glass-panel px-4 py-2 font-bold text-blue-400 transition-colors hover:text-blue-300">
-                        + Add Day
-                    </button>
-                </AddDayModal>
+                            <DropdownMenu.Separator className="h-px bg-border/50 my-2" />
+
+                            <AddDayModal userId={userId}>
+                                <DropdownMenu.Item onSelect={(e) => e.preventDefault()} className="flex items-center justify-center px-4 py-3 rounded-xl outline-none cursor-pointer hover:bg-white/5 text-blue-400 transition-colors font-bold">
+                                    + Add New Day
+                                </DropdownMenu.Item>
+                            </AddDayModal>
+                        </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                </DropdownMenu.Root>
             </div>
 
             {/* 2. Dynamic Exercise List */}
@@ -108,19 +170,23 @@ export default function DashboardClient({ userId }: { userId: string }) {
                 </div>
             ) : (
                 <div className="flex flex-col gap-6 pb-12">
-                    <AnimatePresence mode="popLayout">
-                        {exercises.map((ex) => (
-                            <ExerciseCard key={ex.id} exerciseId={ex.id} exerciseName={ex.exercise_name} />
-                        ))}
-                    </AnimatePresence>
+                    <Reorder.Group axis="y" values={items} onReorder={handleReorder} className="flex flex-col gap-6">
+                        <AnimatePresence mode="popLayout">
+                            {items.map((ex: any) => (
+                                <ExerciseCard key={ex.id} exercise={ex} />
+                            ))}
+                        </AnimatePresence>
+                    </Reorder.Group>
 
                     {activeDayId && <AddExerciseModal dayId={activeDayId} />}
                 </div>
             )}
 
-            {/* FAB */}
-            <div className="fixed bottom-28 left-0 right-0 z-30 flex justify-center px-6">
-                <CompleteWorkoutButton />
+            {/* FAB Container with Solid Background to prevent bleed-through */}
+            <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 flex justify-center bg-background border-t border-border-subtle py-4 px-6 shadow-[0_-10px_40px_rgba(0,0,0,0.1)]">
+                <div className="w-full max-w-sm flex justify-center">
+                    <CompleteWorkoutButton />
+                </div>
             </div>
         </div>
     );

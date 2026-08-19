@@ -16,7 +16,10 @@ export async function updateSession(request: NextRequest) {
                     cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
                     supabaseResponse = NextResponse.next({ request })
                     cookiesToSet.forEach(({ name, value, options }) =>
-                        supabaseResponse.cookies.set(name, value, options)
+                        supabaseResponse.cookies.set(name, value, { 
+                            ...options, 
+                            maxAge: options.maxAge ?? 60 * 60 * 24 * 7 // Default to 7 days
+                        })
                     )
                 },
             },
@@ -29,6 +32,13 @@ export async function updateSession(request: NextRequest) {
     if ((request.nextUrl.pathname.startsWith('/dashboard') || request.nextUrl.pathname.startsWith('/history')) && !user) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
+        return NextResponse.redirect(url)
+    }
+
+    // Redirect logged-in users away from home/login pages
+    if (user && (request.nextUrl.pathname === '/' || request.nextUrl.pathname.startsWith('/login'))) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/dashboard'
         return NextResponse.redirect(url)
     }
 

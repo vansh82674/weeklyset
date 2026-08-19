@@ -4,6 +4,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/db/dexie";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { ChevronDown, Check } from "lucide-react";
 
 export default function HistoryClient() {
     const [selectedDay, setSelectedDay] = useState<string>("All");
@@ -43,26 +45,48 @@ export default function HistoryClient() {
     return (
         <div className="flex flex-col space-y-6">
             {/* Filter Dropdown */}
-            <div className="flex justify-center mb-2">
-                <select 
-                    value={selectedDay}
-                    onChange={(e) => setSelectedDay(e.target.value)}
-                    className="glass-panel text-sm text-(--color-foreground) px-4 py-2 rounded-full outline-none focus:ring-2 focus:ring-foreground/20 appearance-none text-center cursor-pointer"
-                >
-                    <option value="All" className="bg-(--color-background) text-(--color-foreground)">All Workouts</option>
-                    {days.map(d => (
-                        <option key={d.id} value={d.day_name} className="bg-(--color-background) text-(--color-foreground)">
-                            {d.day_name}
-                        </option>
-                    ))}
-                </select>
+            <div className="flex justify-center mb-6">
+                <DropdownMenu.Root>
+                    <DropdownMenu.Trigger className="flex items-center gap-2 text-sm font-semibold glass-panel px-5 py-2 rounded-full outline-none hover:opacity-80 transition-opacity">
+                        {selectedDay === "All" ? "All Workouts" : selectedDay} <ChevronDown size={16} className="text-zinc-400" />
+                    </DropdownMenu.Trigger>
+
+                    <DropdownMenu.Portal>
+                        <DropdownMenu.Content
+                            className="z-50 min-w-50 rounded-2xl glass-panel p-2 shadow-2xl bg-background/95 backdrop-blur-xl border border-border-subtle"
+                            align="center"
+                            sideOffset={8}
+                        >
+                            <DropdownMenu.Item
+                                onSelect={() => setSelectedDay("All")}
+                                className={`flex items-center justify-between rounded-xl px-4 py-3 outline-none cursor-pointer transition-colors ${selectedDay === "All" ? "bg-white/10 font-bold" : "hover:bg-white/5"}`}
+                            >
+                                <span>All Workouts</span>
+                                {selectedDay === "All" && <Check size={16} />}
+                            </DropdownMenu.Item>
+
+                            {days.length > 0 && <DropdownMenu.Separator className="h-px bg-border/50 my-2" />}
+
+                            {days.map(d => (
+                                <DropdownMenu.Item
+                                    key={d.id}
+                                    onSelect={() => setSelectedDay(d.day_name)}
+                                    className={`flex items-center justify-between rounded-xl px-4 py-3 outline-none cursor-pointer transition-colors ${selectedDay === d.day_name ? "bg-white/10 font-bold" : "hover:bg-white/5"}`}
+                                >
+                                    <span className="truncate">{d.day_name}</span>
+                                    {selectedDay === d.day_name && <Check size={16} />}
+                                </DropdownMenu.Item>
+                            ))}
+                        </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                </DropdownMenu.Root>
             </div>
 
             {/* List */}
             <div className="space-y-8">
                 <AnimatePresence mode="popLayout">
                     {Object.entries(groupedLogs).map(([dateStr, dayLogs]) => (
-                        <motion.div 
+                        <motion.div
                             key={dateStr}
                             layout
                             initial={{ opacity: 0, y: 20 }}
@@ -93,9 +117,9 @@ export default function HistoryClient() {
                         </motion.div>
                     ))}
                 </AnimatePresence>
-                
+
                 {Object.keys(groupedLogs).length === 0 && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         className="text-center text-zinc-500 py-10 glass-panel rounded-2xl"

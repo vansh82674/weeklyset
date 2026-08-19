@@ -11,7 +11,7 @@ export default async function HistoryPage() {
         redirect("/login");
     }
     return (
-        <div className="flex-1 w-full max-w-md mx-auto p-4 flex flex-col pt-4">
+        <div className="flex-1 w-full max-w-md mx-auto p-4 flex flex-col pt-4 pb-32">
             <Navbar />
             <h1 className="text-3xl font-bold tracking-tight mb-6 px-2">Workout History</h1>
             <HistoryClient />

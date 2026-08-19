@@ -5,8 +5,14 @@ export interface LocalWorkoutDay {
     user_id: string;
     day_name: string;
     order: number;
+    last_completed_at: string | null; // Tracks when this day was last completed for 7-day reset
     sync_status: 'synced' | 'pending_insert' | 'pending_update' | 'pending_delete';
     updated_at: string;
+}
+
+export interface LocalDeletedItem {
+    id: string;
+    type: 'day' | 'exercise' | 'log';
 }
 
 export interface LocalExercise {
@@ -35,6 +41,7 @@ const db = new Dexie('WeeklySetLocalDB') as Dexie & {
     workoutDays: EntityTable<LocalWorkoutDay, 'id'>;
     exercises: EntityTable<LocalExercise, 'id'>;
     setLogs: EntityTable<LocalSetLog, 'id'>;
+    deletedItems: EntityTable<LocalDeletedItem, 'id'>;
 };
 
 // Version 1 (Original)
@@ -65,6 +72,20 @@ db.version(3).stores({
     return tx.table('workoutDays').toCollection().modify({ updated_at: now })
         .then(() => tx.table('exercises').toCollection().modify({ updated_at: now }))
         .then(() => tx.table('setLogs').toCollection().modify({ updated_at: now }));
+});
+
+// Version 4 (Adding last_completed_at for 7-day reset)
+db.version(4).stores({
+    workoutDays: 'id, user_id, order, sync_status, last_completed_at',
+    exercises: 'id, day_id, order, sync_status',
+    setLogs: 'id, exercise_id, sync_status'
+}).upgrade(tx => {
+    return tx.table('workoutDays').toCollection().modify({ last_completed_at: null });
+});
+
+// Version 5 (Tracking deletions)
+db.version(5).stores({
+    deletedItems: 'id, type'
 });
 
 export { db };

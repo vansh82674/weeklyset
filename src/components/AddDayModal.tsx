@@ -5,6 +5,7 @@ import { db } from "@/db/dexie";
 import { useWorkoutStore } from "@/store/useWorkoutStore";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import toast from "react-hot-toast";
 
 export default function AddDayModal({ userId, children }: { userId: string; children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
@@ -20,7 +21,15 @@ export default function AddDayModal({ userId, children }: { userId: string; chil
 
             // Calculate the order so it goes at the end of the list
             const days = await db.workoutDays.where("user_id").equals(userId).toArray();
-            const nextOrder = days.length > 0 ? Math.max(...days.map(d => d.order)) + 1 : 0;
+            
+            // Check for case-insensitive duplicate
+            const duplicate = days.find((d: any) => d.day_name.trim().toLowerCase() === dayName.trim().toLowerCase());
+            if (duplicate) {
+                toast.error("A day with this name already exists!");
+                return;
+            }
+
+            const nextOrder = days.length > 0 ? Math.max(...days.map((d: any) => d.order)) + 1 : 0;
 
             // Save locally to IndexedDB!
             await db.workoutDays.add({
@@ -28,6 +37,7 @@ export default function AddDayModal({ userId, children }: { userId: string; chil
                 user_id: userId,
                 day_name: dayName.trim(),
                 order: nextOrder,
+                last_completed_at: null,
                 sync_status: 'pending_insert',
                 updated_at: new Date().toISOString()
             });

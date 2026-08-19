@@ -6,11 +6,15 @@ import { hydrateFromCloud } from "@/actions/hydrate";
 import { Cloud, CloudOff, RefreshCw } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { useWorkoutStore } from "@/store/useWorkoutStore";
 
 export default function SyncEngine() {
     const [isOnline, setIsOnline] = useState(true);
     const [isSyncing, setIsSyncing] = useState(false);
-    const [isHydrating, setIsHydrating] = useState(true);
+    
+    const isHydrating = useWorkoutStore((state) => state.isHydrating);
+    const setIsHydrating = useWorkoutStore((state) => state.setIsHydrating);
+    
     const pathname = usePathname();
     const supabase = createClient();
 
@@ -20,17 +24,20 @@ export default function SyncEngine() {
         setIsSyncing(true);
         try {
             // SELF-HEALING: Fix any corrupt data from before the Zod fix where empty strings were saved instead of nulls
-            await db.setLogs.filter(log => typeof (log.reps as any) === 'string' || typeof (log.weight as any) === 'string').modify(log => {
+            // Before sending, ensure numbers are sent as numbers (Dexie might store empty string from inputs as string sometimes)
+            const logsToFix = await db.setLogs.where('sync_status').anyOf('pending_insert', 'pending_update').toArray();
+            logsToFix.forEach((log: any) => {
                 log.reps = (log.reps as any) === "" || log.reps === null ? null : Number(log.reps);
                 log.weight = (log.weight as any) === "" || log.weight === null ? null : Number(log.weight);
             });
 
-            // OPTIMIZATION: Only grab things that are pending_insert!
-            const pendingDays = await db.workoutDays.where('sync_status').equals('pending_insert').toArray();
-            const pendingExercises = await db.exercises.where('sync_status').equals('pending_insert').toArray();
-            const pendingLogs = await db.setLogs.where('sync_status').equals('pending_insert').toArray();
+            // OPTIMIZATION: Only grab things that are pending_insert, pending_update or pending deletions!
+            const pendingDays = await db.workoutDays.where('sync_status').anyOf('pending_insert', 'pending_update').toArray();
+            const pendingExercises = await db.exercises.where('sync_status').anyOf('pending_insert', 'pending_update').toArray();
+            const pendingLogs = await db.setLogs.where('sync_status').anyOf('pending_insert', 'pending_update').toArray();
+            const pendingDeletes = await db.deletedItems.toArray();
 
-            if (pendingDays.length === 0 && pendingExercises.length === 0 && pendingLogs.length === 0) {
+            if (pendingDays.length === 0 && pendingExercises.length === 0 && pendingLogs.length === 0 && pendingDeletes.length === 0) {
                 setIsSyncing(false);
                 return; // Nothing to sync! No DB writes wasted!
             }
@@ -40,19 +47,22 @@ export default function SyncEngine() {
             const result = await syncWithCloud({
                 workoutDays: pendingDays,
                 exercises: pendingExercises,
-                setLogs: pendingLogs
+                setLogs: pendingLogs,
+                deletedItems: pendingDeletes
             });
 
             if (result.success) {
                 console.log("Sync Successful!");
                 // Mark ALL synced items so they aren't pushed again
-                const syncedDayIds = pendingDays.map(d => d.id);
-                const syncedExIds = pendingExercises.map(e => e.id);
-                const syncedLogIds = pendingLogs.map(l => l.id);
+                const syncedDayIds = pendingDays.map((d: any) => d.id);
+                const syncedExIds = pendingExercises.map((e: any) => e.id);
+                const syncedLogIds = pendingLogs.map((l: any) => l.id);
+                const syncedDeleteIds = pendingDeletes.map((d: any) => d.id);
 
                 if (syncedDayIds.length > 0) await db.workoutDays.where('id').anyOf(syncedDayIds).modify({ sync_status: 'synced' });
                 if (syncedExIds.length > 0) await db.exercises.where('id').anyOf(syncedExIds).modify({ sync_status: 'synced' });
                 if (syncedLogIds.length > 0) await db.setLogs.where('id').anyOf(syncedLogIds).modify({ sync_status: 'synced' });
+                if (syncedDeleteIds.length > 0) await db.deletedItems.where('id').anyOf(syncedDeleteIds).delete();
             }
         } catch (error) {
             console.error("Sync Error:", error);
@@ -88,7 +98,7 @@ export default function SyncEngine() {
                 if (res.success && res.data) {
                     await db.transaction('rw', db.workoutDays, db.exercises, db.setLogs, async () => {
                         if (res.data.workoutDays.length > 0) {
-                            await db.workoutDays.bulkPut(res.data.workoutDays.map((d: any) => ({ ...d, user_id: d.userId, day_name: d.dayName, sync_status: 'synced', updated_at: new Date(d.updatedAt).toISOString() })));
+                            await db.workoutDays.bulkPut(res.data.workoutDays.map((d: any) => ({ ...d, user_id: d.userId, day_name: d.dayName, last_completed_at: d.lastCompletedAt ? new Date(d.lastCompletedAt).toISOString() : null, sync_status: 'synced', updated_at: new Date(d.updatedAt).toISOString() })));
                         }
                         if (res.data.exercises.length > 0) {
                             await db.exercises.bulkPut(res.data.exercises.map((e: any) => ({ ...e, day_id: e.dayId, exercise_name: e.exerciseName, is_warmup_enabled: e.isWarmupEnabled, sync_status: 'synced', updated_at: new Date(e.updatedAt).toISOString() })));
@@ -116,14 +126,14 @@ export default function SyncEngine() {
 
     if (isHydrating && pathname !== '/login' && pathname !== '/') {
         return (
-            <div className={`fixed bottom-24 left-6 z-50 flex h-10 w-10 items-center justify-center rounded-full glass-panel shadow-lg border border-white/10 ${pathname === '/' || pathname === '/login' ? 'hidden' : ''}`} title="Hydrating offline data...">
+            <div className={`fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-6 z-50 flex h-10 w-10 items-center justify-center rounded-full glass-panel shadow-lg border border-white/10 ${pathname === '/' || pathname === '/login' ? 'hidden' : ''}`} title="Hydrating offline data...">
                 <RefreshCw className="animate-spin text-purple-500" size={18} />
             </div>
         );
     }
 
     return (
-        <div className={`fixed bottom-24 left-6 z-50 flex h-10 w-10 items-center justify-center rounded-full glass-panel shadow-lg border border-white/10 ${pathname === '/' || pathname === '/login' ? 'hidden' : ''}`}>
+        <div className={`fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-6 z-50 flex h-10 w-10 items-center justify-center rounded-full glass-panel shadow-lg border border-white/10 ${pathname === '/' || pathname === '/login' ? 'hidden' : ''}`}>
             {isSyncing ? (
                 <RefreshCw size={18} className="animate-spin text-blue-500" />
             ) : isOnline ? (

@@ -11,11 +11,14 @@ export default function CompleteWorkoutButton() {
     // Pull our data directly from the global store
     const activeSets = useWorkoutStore((state) => state.activeSets);
     const clearActiveWorkout = useWorkoutStore((state) => state.clearActiveWorkout);
+    const activeDayId = useWorkoutStore((state) => state.activeDayId);
 
     const handleComplete = async () => {
         setIsSaving(true);
 
         try {
+            const now = new Date().toISOString();
+
             // Loop through all the exercises and sets in our Zustand store
             for (const [exerciseId, sets] of Object.entries(activeSets)) {
                 for (let i = 0; i < sets.length; i++) {
@@ -33,20 +36,29 @@ export default function CompleteWorkoutButton() {
                             weight: parsedWeight,
                             reps: parsedReps,
                             unit: 'kg',
-                            completed_at: new Date().toISOString(),
+                            completed_at: now,
                             sync_status: 'pending_insert', // This is the secret sauce for our background Sync Engine later!
-                            updated_at: new Date().toISOString()
+                            updated_at: now
                         });
                     }
                 }
             }
 
+            // Update the workout day's last_completed_at timestamp for 7-day reset tracking
+            if (activeDayId) {
+                await db.workoutDays.update(activeDayId, {
+                    last_completed_at: now,
+                    updated_at: now,
+                    sync_status: 'pending_update'
+                });
+            }
+
             // Success! Clear the screen so they are ready for the next workout.
             clearActiveWorkout();
-            
+
             // Tell the background engine to push to the cloud!
             window.dispatchEvent(new Event('trigger-sync'));
-            
+
             toast.success("Workout saved offline successfully!");
         } catch (error) {
             console.error("Failed to save to Dexie:", error);
@@ -56,11 +68,21 @@ export default function CompleteWorkoutButton() {
         }
     };
 
+    const isWorkoutValid = () => {
+        const allSets = Object.values(activeSets).flat();
+        if (allSets.length === 0) return false;
+        
+        // Every set must have non-null, non-zero weight and reps
+        return allSets.every((set) => 
+            set.weight !== null && Number(set.weight) > 0 &&
+            set.reps !== null && Number(set.reps) > 0
+        );
+    };
+
     return (
         <button
             onClick={handleComplete}
-            // Disable the button if they haven't typed anything yet!
-            disabled={isSaving || Object.keys(activeSets).length === 0}
+            disabled={isSaving || !isWorkoutValid()}
             className="flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-foreground py-4 text-lg font-bold text-background shadow-lg transition-all duration-100 ease-out active:scale-[0.97] disabled:opacity-50"
         >
             {isSaving ? <Loader2 className="animate-spin" /> : "Complete Workout"}

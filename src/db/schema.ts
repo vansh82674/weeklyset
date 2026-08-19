@@ -17,6 +17,7 @@ export const workoutDays = pgTable("workout_days", {
     userId: uuid("user_id").references(() => users.id, { onDelete: 'cascade' }).notNull(),
     dayName: text("day_name").notNull(), // e.g., "Leg Day"
     order: integer("order").notNull(), // To sort days (1 for Monday, 2 for Tuesday, etc.)
+    lastCompletedAt: timestamp("last_completed_at"), // Tracks when this day was last completed for 7-day reset
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

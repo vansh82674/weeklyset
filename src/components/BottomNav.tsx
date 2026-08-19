@@ -9,7 +9,7 @@ export default function BottomNav() {
     if (pathname === '/' || pathname === '/login') return null;
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-b-0 border-l-0 border-r-0 pb-safe">
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border-subtle pb-safe">
             <div className="flex justify-around items-center h-16 max-w-md mx-auto">
                 <Link href="/dashboard" className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${pathname === '/dashboard' ? 'text-(--color-foreground)' : 'text-(--color-text-secondary) hover:text-(--color-foreground)'}`}>
                     <Dumbbell size={20} strokeWidth={pathname === '/dashboard' ? 2.5 : 2} />
